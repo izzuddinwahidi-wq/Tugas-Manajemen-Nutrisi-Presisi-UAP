@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NPTNR Pro — Sistem Formulasi Ransum Pakan Non-Ruminansia</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- SheetJS untuk fitur Import/Export Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        jungle: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            800: '#065f46',
+                            900: '#064e3b',
+                            950: '#022c22',
+                        },
+                        citrus: {
+                            300: '#bef264',
+                            400: '#a3e635',
+                            500: '#84cc16',
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(6, 78, 59, 0.08)',
+                        'glow': '0 0 25px rgba(163, 230, 53, 0.35)',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#F4F7F5] text-slate-800 font-sans antialiased min-h-screen flex flex-col relative selection:bg-citrus-300 selection:text-jungle-950">
+
+    <!-- Dekorasi Ambient Background Halus -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+        <div class="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-emerald-200/40 blur-3xl"></div>
+        <div class="absolute top-1/3 -left-32 w-80 h-80 rounded-full bg-lime-200/40 blur-3xl"></div>
+        <div class="absolute bottom-0 right-1/4 w-96 h-96 rounded-full bg-amber-100/50 blur-3xl"></div>
+    </div>
+
+    <!-- Navbar / Header Premium -->
+    <header class="bg-gradient-to-br from-jungle-950 via-jungle-900 to-emerald-800 text-white shadow-xl sticky top-0 z-30 border-b border-emerald-700/40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center space-x-3.5">
+                    <div class="relative group">
+                        <div class="absolute -inset-1 bg-gradient-to-r from-citrus-400 to-amber-400 rounded-2xl blur opacity-40 group-hover:opacity-75 transition duration-300"></div>
+                        <div class="relative bg-jungle-950/90 p-3 rounded-2xl border border-citrus-400/30 flex items-center justify-center">
+                            <i class="fa-solid fa-seedling text-2xl text-citrus-400"></i>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-emerald-100 to-citrus-300 bg-clip-text text-transparent">
+                                NPTNR FeedStudio
+                            </h1>
+                            <span class="text-[10px] font-bold uppercase tracking-widest bg-citrus-400/20 text-citrus-300 border border-citrus-400/30 px-2 py-0.5 rounded-full">
+                                Pro Edition
+                            </span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-emerald-200/80 font-medium">Sistem Formulasi Ransum Pakan Non-Ruminansia &bull; Unggas & Babi</p>
+                    </div>
+                </div>
+                
+                <!-- Action Buttons (Import / Export Excel) -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <label class="cursor-pointer bg-white/10 hover:bg-white/15 active:scale-95 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 border border-white/15 backdrop-blur-md">
+                        <i class="fa-solid fa-file-excel text-citrus-400 text-base"></i>
+                        <span>Import Excel (.xlsx)</span>
+                        <input type="file" id="excelUpload" accept=".xlsx, .xls, .csv" class="hidden" onchange="handleExcelImport(event)">
+                    </label>
+                    <button onclick="exportToExcel()" class="bg-gradient-to-r from-citrus-400 to-lime-400 hover:from-citrus-300 hover:to-lime-300 active:scale-95 text-jungle-950 text-xs sm:text-sm font-extrabold px-4 py-2.5 rounded-xl transition-all flex items-center gap-2 shadow-glow">
+                        <i class="fa-solid fa-cloud-arrow-down text-base"></i>
+                        <span>Export Hasil</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs Modern Pill Style -->
+            <nav class="flex space-x-1.5 sm:space-x-2 mt-5 bg-jungle-950/50 p-1.5 rounded-2xl border border-white/10 overflow-x-auto backdrop-blur-md">
+                <button onclick="switchTab('formulasi')" id="tab-formulasi" class="tab-btn active bg-gradient-to-r from-emerald-500 to-jungle-600 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 whitespace-nowrap shadow-md">
+                    <i class="fa-solid fa-sliders"></i> Formulasi Ransum
+                </button>
+                <button onclick="switchTab('pearson')" id="tab-pearson" class="tab-btn text-emerald-200/80 hover:text-white hover:bg-white/5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-square-root-variable"></i> Pearson Square
+                </button>
+                <button onclick="switchTab('database')" id="tab-database" class="tab-btn text-emerald-200/80 hover:text-white hover:bg-white/5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-layer-group"></i> Database Bahan Pakan
+                </button>
+                <button onclick="switchTab('standar')" id="tab-standar" class="tab-btn text-emerald-200/80 hover:text-white hover:bg-white/5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap">
+                    <i class="fa-solid fa-award"></i> Standar SNI / NRC
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+        <!-- Notification Banner / Toast Container -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5"></div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: FORMULASI RANSUM UTAMA                                         -->
+        <!-- ===================================================================== -->
+        <section id="view-formulasi" class="space-y-6">
+            
+            <!-- Top Control Bento Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Konfigurasi Target Ternak (7 Kolom) -->
+                <div class="bg-white/90 backdrop-blur-md p-6 rounded-3xl shadow-soft border border-emerald-900/10 lg:col-span-7 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                            <h2 class="text-base sm:text-lg font-extrabold text-jungle-950 flex items-center gap-2.5">
+                                <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
+                                    <i class="fa-solid fa-bullseye"></i>
+                                </span>
+                                Parameter & Target Formulasi
+                            </h2>
+                            <span class="text-[11px] font-bold bg-amber-50 text-amber-700 px-3 py-1 rounded-full border border-amber-200/80 flex items-center gap-1.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                                Basis: As-Fed / Bahan Kering
+                            </span>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                            <div class="sm:col-span-5">
+                                <label class="block text-xs font-bold text-slate-600 mb-1.5">Fase / Jenis Ternak</label>
+                                <select id="animalSelect" onchange="updateTargetStandards()" class="w-full bg-slate-50 hover:bg-white border border-slate-200 text-jungle-950 text-sm rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-3 font-semibold transition">
+                                    <!-- Diisi dinamis oleh JS -->
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-xs font-bold text-slate-600 mb-1.5">Kapasitas Batch</label>
+                                <div class="relative">
+                                    <input type="number" id="batchWeight" value="100" min="1" step="10" oninput="recalculateFormulation()" class="w-full bg-slate-50 hover:bg-white border border-slate-200 text-jungle-950 text-sm rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-3 pr-10 font-mono font-bold transition">
+                                    <span class="absolute inset-y-0 right-3.5 flex items-center text-xs font-extrabold text-emerald-600">Kg</span>
+                                </div>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label class="block text-xs font-bold text-slate-600 mb-1.5">Tambah Bahan Pakan</label>
+                                <div class="flex gap-2">
+                                    <select id="ingredientDropdown" class="w-full bg-slate-50 hover:bg-white border border-slate-200 text-jungle-950 text-sm rounded-2xl focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 block p-3 font-medium transition">
+                                        <!-- Diisi dinamis oleh JS -->
+                                    </select>
+                                    <button onclick="addSelectedIngredientToRation()" class="bg-jungle-900 hover:bg-emerald-700 active:scale-95 text-citrus-300 px-4 py-3 rounded-2xl text-sm font-bold transition shrink-0 shadow-md" title="Tambah Bahan">
+                                        <i class="fa-solid fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Preset & Action Pills -->
+                    <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Aksi Cepat:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="loadPresetRation('broiler_starter')" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-drumstick-bite text-amber-500"></i> Broiler Starter
+                            </button>
+                            <button onclick="loadPresetRation('layer_produksi')" class="text-xs bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200/80 font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-egg text-orange-500"></i> Layer Produksi
+                            </button>
+                            <button onclick="autoBalance100()" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-emerald-600"></i> Auto-100%
+                            </button>
+                            <button onclick="clearRation()" class="text-xs bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-rotate-left"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Status Komposisi & Biaya (5 Kolom - Dark Emerald Premium Card) -->
+                <div class="bg-gradient-to-br from-jungle-950 via-jungle-900 to-emerald-900 text-white p-6 rounded-3xl shadow-xl border border-emerald-700/40 lg:col-span-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -right-8 -top-8 w-36 h-36 bg-citrus-400/10 rounded-full blur-2xl pointer-events-none"></div>
+                    
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-extrabold uppercase tracking-widest text-emerald-300/80">Status Keseimbangan</span>
+                            <span class="bg-white/10 text-citrus-300 text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border border-white/10">TARGET: 100.00%</span>
+                        </div>
+                        
+                        <!-- Progress Total Persentase -->
+                        <div class="mb-5">
+                            <div class="flex justify-between items-baseline mb-2">
+                                <span class="text-sm font-medium text-emerald-100">Total Proporsi Bahan</span>
+                                <span id="totalPercentDisplay" class="text-3xl font-mono font-extrabold text-citrus-400 tracking-tight">0.00%</span>
+                            </div>
+                            <div class="w-full bg-jungle-950/80 rounded-full h-3.5 p-0.5 border border-white/10 overflow-hidden">
+                                <div id="totalPercentBar" class="bg-gradient-to-r from-emerald-400 to-citrus-400 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <p id="percentStatusText" class="text-xs mt-2 font-medium text-emerald-200">Target harus tepat 100.00%</p>
+                        </div>
+                    </div>
+
+                    <!-- Estimasi Harga -->
+                    <div class="bg-jungle-950/60 backdrop-blur-md p-4 rounded-2xl border border-white/10 grid grid-cols-2 gap-4">
+                        <div>
+                            <span class="block text-[11px] font-semibold text-emerald-300/70 uppercase tracking-wider mb-0.5">Harga / Kg Ransum</span>
+                            <span id="costPerKgDisplay" class="text-lg sm:text-xl font-mono font-extrabold text-white">Rp 0</span>
+                        </div>
+                        <div class="border-l border-white/15 pl-4">
+                            <span class="block text-[11px] font-semibold text-emerald-300/70 uppercase tracking-wider mb-0.5">Biaya (<span id="batchLabel">100</span> Kg)</span>
+                            <span id="totalBatchCostDisplay" class="text-lg sm:text-xl font-mono font-extrabold text-citrus-400">Rp 0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabel Penyusunan Ransum (Spreadsheet Modern Style) -->
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-soft border border-emerald-900/10 overflow-hidden">
+                <div class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-slate-50/80 to-emerald-50/30">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-jungle-950">Lembar Kerja Komposisi Ransum</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Sesuaikan proporsi (%) tiap bahan penyusun hingga mencapai keseimbangan 100%.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200/80 px-2.5 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Ideal
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200/80 px-2.5 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Kurang
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200/80 px-2.5 py-1 rounded-full">
+                            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Berlebih
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-jungle-950 text-emerald-100 text-[11px] uppercase tracking-wider">
+                                <th class="py-3.5 px-4 font-bold">Nama Bahan Pakan</th>
+                                <th class="py-3.5 px-3 font-bold text-center w-28 bg-emerald-900/80 text-citrus-300">Proporsi (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Berat (Kg)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Harga/Kg</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Biaya (Rp)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">EM (Kkal)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">PK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">LK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">SK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Ca (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">P Avail</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Lisin</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Metionin</th>
+                                <th class="py-3.5 px-3 font-bold text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rationTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Baris bahan pakan akan dirender di sini -->
+                        </tbody>
+                        <tfoot class="font-semibold text-slate-800 border-t-2 border-emerald-900/20 text-xs sm:text-sm">
+                            <!-- Baris Total Kandungan Nutrisi Ransum -->
+                            <tr class="bg-emerald-50/90">
+                                <td class="py-3.5 px-4 font-extrabold text-jungle-950">TOTAL KANDUNGAN NUTRISI</td>
+                                <td id="foot-pct" class="py-3.5 px-3 text-center font-mono font-extrabold text-jungle-900 bg-citrus-300/30">0.00%</td>
+                                <td id="foot-kg" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td class="py-3.5 px-3 text-right text-slate-400">-</td>
+                                <td id="foot-cost" class="py-3.5 px-3 text-right font-mono font-extrabold text-emerald-700">Rp 0</td>
+                                <td id="foot-em" class="py-3.5 px-3 text-right font-mono font-extrabold text-jungle-950">0</td>
+                                <td id="foot-pk" class="py-3.5 px-3 text-right font-mono font-extrabold text-jungle-950">0.00</td>
+                                <td id="foot-lk" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td id="foot-sk" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td id="foot-ca" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td id="foot-p" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td id="foot-lys" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td id="foot-met" class="py-3.5 px-3 text-right font-mono font-bold">0.00</td>
+                                <td></td>
+                            </tr>
+                            <!-- Baris Standar Kebutuhan Ternak -->
+                            <tr class="bg-slate-100/90 text-slate-600">
+                                <td colspan="5" class="py-3 px-4 font-bold text-slate-700">
+                                    STANDAR SNI/NRC (<span id="targetNameLabel" class="text-emerald-700 font-extrabold">Broiler Starter</span>)
+                                </td>
+                                <td id="std-em" class="py-3 px-3 text-right font-mono font-bold">3000</td>
+                                <td id="std-pk" class="py-3 px-3 text-right font-mono font-bold">21.00</td>
+                                <td id="std-lk" class="py-3 px-3 text-right font-mono font-semibold">Max 7.0</td>
+                                <td id="std-sk" class="py-3 px-3 text-right font-mono font-semibold">Max 5.0</td>
+                                <td id="std-ca" class="py-3 px-3 text-right font-mono font-bold">1.00</td>
+                                <td id="std-p" class="py-3 px-3 text-right font-mono font-bold">0.45</td>
+                                <td id="std-lys" class="py-3 px-3 text-right font-mono font-bold">1.10</td>
+                                <td id="std-met" class="py-3 px-3 text-right font-mono font-bold">0.50</td>
+                                <td></td>
+                            </tr>
+                            <!-- Baris Selisih / Evaluasi -->
+                            <tr class="bg-white">
+                                <td colspan="5" class="py-3 px-4 font-extrabold text-jungle-950">SELISIH / EVALUASI KECUKUPAN</td>
+                                <td id="diff-em" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-pk" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-lk" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-sk" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-ca" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-p" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-lys" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td id="diff-met" class="py-3 px-3 text-right font-mono font-bold">-</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Visualisasi Grafik Evaluasi Nutrisi -->
+            <div class="bg-white/95 backdrop-blur-md p-6 rounded-3xl shadow-soft border border-emerald-900/10">
+                <div class="flex items-center justify-between mb-5">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-jungle-950">Indikator Kecukupan Nutrisi Utama</h3>
+                        <p class="text-xs text-slate-500">Perbandingan real-time komposisi aktual terhadap batas standar kebutuhan fase ternak.</p>
+                    </div>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/70">
+                        <i class="fa-solid fa-chart-simple"></i> Live Analytics
+                    </span>
+                </div>
+                <div id="nutrientBarsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Progress bar per nutrien akan di-render di sini -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: KALKULATOR METODE PEARSON SQUARE                                -->
+        <!-- ===================================================================== -->
+        <section id="view-pearson" class="hidden space-y-6">
+            <div class="bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-soft border border-emerald-900/10">
+                <div class="max-w-3xl mb-6">
+                    <span class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">Alat Bantu Keseimbangan Cepat</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-jungle-950 mt-2 mb-1.5">Kalkulator Metode Segi Empat Pearson</h2>
+                    <p class="text-sm text-slate-600">
+                        Hitung rasio pencampuran otomatis antara <strong>Bahan Sumber Energi</strong> dan <strong>Bahan Sumber Protein</strong> untuk mencapai target Protein Kasar (PK) atau Energi Metabolis tertentu.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <!-- Input Form -->
+                    <div class="lg:col-span-5 space-y-4 bg-slate-50/90 p-6 rounded-3xl border border-slate-200/80">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Parameter Nutrisi Target</label>
+                            <select id="psParam" onchange="calculatePearsonSquare()" class="w-full bg-white border border-slate-200 rounded-2xl p-3 text-sm font-bold text-jungle-950 focus:ring-2 focus:ring-emerald-500">
+                                <option value="pk">Protein Kasar (PK %)</option>
+                                <option value="em">Energi Metabolis (EM Kkal/kg)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Bahan A (Sumber Energi / Nilai Rendah)</label>
+                            <select id="psIngA" onchange="calculatePearsonSquare()" class="w-full bg-white border border-slate-200 rounded-2xl p-3 text-sm font-medium focus:ring-2 focus:ring-emerald-500">
+                                <!-- Diisi JS -->
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1.5">Bahan B (Sumber Protein / Nilai Tinggi)</label>
+                            <select id="psIngB" onchange="calculatePearsonSquare()" class="w-full bg-white border border-slate-200 rounded-2xl p-3 text-sm font-medium focus:ring-2 focus:ring-emerald-500">
+                                <!-- Diisi JS -->
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Target Nutrisi</label>
+                                <input type="number" id="psTarget" value="20" step="0.5" oninput="calculatePearsonSquare()" class="w-full bg-white border border-emerald-300 rounded-2xl p-3 text-sm font-mono font-extrabold text-emerald-700 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1.5">Bahan Fixed (%)</label>
+                                <input type="number" id="psFixedPct" value="5" min="0" max="50" step="0.5" oninput="calculatePearsonSquare()" class="w-full bg-white border border-slate-200 rounded-2xl p-3 text-sm font-mono font-bold">
+                            </div>
+                        </div>
+                        <p class="text-[11px] text-slate-500">Sisa proporsi (100% - Fixed%) akan dibagi otomatis antara Bahan A dan Bahan B.</p>
+                    </div>
+
+                    <!-- Diagram & Hasil Pearson Square -->
+                    <div class="lg:col-span-7 flex flex-col items-center justify-center p-6 sm:p-8 bg-gradient-to-br from-jungle-950 to-emerald-900 text-white rounded-3xl shadow-xl relative overflow-hidden">
+                        <div class="absolute inset-0 bg-[radial-gradient(#34d399_1px,transparent_1px)] [background-size:20px_20px] opacity-10"></div>
+
+                        <div id="psErrorMsg" class="hidden relative z-10 w-full bg-rose-500/20 border border-rose-400/50 text-rose-200 px-4 py-3 rounded-2xl text-sm font-semibold mb-5 text-center backdrop-blur-md">
+                            <i class="fa-solid fa-triangle-exclamation mr-1.5"></i> Target nutrisi harus berada di antara nilai Bahan A dan Bahan B!
+                        </div>
+
+                        <!-- Visual Box Diagram -->
+                        <div class="relative z-10 w-full max-w-md grid grid-cols-3 gap-3 items-center text-center my-2">
+                            <!-- Kiri Atas -->
+                            <div class="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15">
+                                <span class="text-[10px] uppercase font-bold text-emerald-300 block">Bahan A</span>
+                                <span id="psNameA" class="text-xs font-bold text-white block truncate mt-0.5">Jagung Kuning</span>
+                                <span id="psValA" class="text-lg font-mono font-extrabold text-citrus-300">8.6%</span>
+                            </div>
+                            <div class="text-emerald-400/50 text-xl"><i class="fa-solid fa-arrow-down-right"></i></div>
+                            <!-- Kanan Atas -->
+                            <div class="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15">
+                                <span class="text-[10px] uppercase font-bold text-emerald-300 block">Bagian A</span>
+                                <span id="psPartA" class="text-lg font-mono font-extrabold text-white">24.0</span>
+                                <span id="psResPctA" class="text-xs font-mono font-extrabold text-citrus-400 block mt-0.5">66.12%</span>
+                            </div>
+
+                            <!-- Tengah -->
+                            <div></div>
+                            <div class="bg-gradient-to-r from-citrus-400 to-lime-400 text-jungle-950 p-4 rounded-2xl shadow-glow transform scale-105">
+                                <span class="text-[10px] uppercase font-extrabold tracking-widest opacity-80 block">Target</span>
+                                <span id="psTargetDisplay" class="text-xl font-mono font-extrabold">20.0%</span>
+                            </div>
+                            <div></div>
+
+                            <!-- Kiri Bawah -->
+                            <div class="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15">
+                                <span class="text-[10px] uppercase font-bold text-amber-300 block">Bahan B</span>
+                                <span id="psNameB" class="text-xs font-bold text-white block truncate mt-0.5">Bungkil Kedelai</span>
+                                <span id="psValB" class="text-lg font-mono font-extrabold text-amber-300">44.0%</span>
+                            </div>
+                            <div class="text-emerald-400/50 text-xl"><i class="fa-solid fa-arrow-up-right"></i></div>
+                            <!-- Kanan Bawah -->
+                            <div class="bg-white/10 backdrop-blur-md p-3.5 rounded-2xl border border-white/15">
+                                <span class="text-[10px] uppercase font-bold text-amber-300 block">Bagian B</span>
+                                <span id="psPartB" class="text-lg font-mono font-extrabold text-white">11.4</span>
+                                <span id="psResPctB" class="text-xs font-mono font-extrabold text-citrus-400 block mt-0.5">33.88%</span>
+                            </div>
+                        </div>
+
+                        <div class="relative z-10 mt-7 flex flex-wrap gap-3 justify-center">
+                            <button onclick="applyPearsonToMainFormulation()" class="bg-gradient-to-r from-citrus-400 to-lime-400 hover:from-citrus-300 hover:to-lime-300 active:scale-95 text-jungle-950 font-extrabold px-6 py-3 rounded-2xl text-sm shadow-glow transition flex items-center gap-2">
+                                <i class="fa-solid fa-bolt"></i> Terapkan ke Lembar Formulasi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: DATABASE BAHAN PAKAN NON-RUMINANSIA                            -->
+        <!-- ===================================================================== -->
+        <section id="view-database" class="hidden space-y-6">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-soft border border-emerald-900/10 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-50/80 to-emerald-50/30">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-jungle-950">Database Nutrisi & Harga Bahan Pakan</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Kelola harga pasar terkini, edit nilai kandungan nutrien, atau sinkronkan dengan file Excel Anda.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2.5">
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                            <input type="text" id="searchDbInput" onkeyup="renderDatabaseTable()" placeholder="Cari nama atau kategori..." class="bg-white border border-slate-200 rounded-2xl pl-9 pr-4 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        </div>
+                        <button onclick="openAddIngredientModal()" class="bg-jungle-900 hover:bg-emerald-700 active:scale-95 text-citrus-300 text-sm font-bold px-4 py-2.5 rounded-2xl transition flex items-center gap-2 shadow-md">
+                            <i class="fa-solid fa-plus"></i> Bahan Baru
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-jungle-950 text-emerald-100 text-[11px] uppercase tracking-wider">
+                                <th class="py-3.5 px-4 font-bold">Nama Bahan Pakan</th>
+                                <th class="py-3.5 px-3 font-bold">Kategori</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Harga (Rp/Kg)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">BK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">EM (Kkal)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">PK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">LK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">SK (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Ca (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">P Avail</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Lisin</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Metionin</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Max (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="databaseTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi dinamis oleh JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: STANDAR KEBUTUHAN NUTRISI TERNAK NON-RUMINANSIA (SNI / NRC)    -->
+        <!-- ===================================================================== -->
+        <section id="view-standar" class="hidden space-y-6">
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-soft border border-emerald-900/10 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 bg-gradient-to-r from-slate-50/80 to-emerald-50/30">
+                    <h2 class="text-lg sm:text-xl font-extrabold text-jungle-950">Standar Kebutuhan Nutrisi (SNI & NRC)</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Referensi baku kebutuhan nutrisi untuk fase pemeliharaan ayam pedaging, ayam petelur, itik, puyuh, dan ternak babi.</p>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-jungle-950 text-emerald-100 text-[11px] uppercase tracking-wider">
+                                <th class="py-3.5 px-4 font-bold">Jenis & Fase Ternak</th>
+                                <th class="py-3.5 px-3 font-bold text-right">EM Min (Kkal)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">PK Min (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">LK Max (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">SK Max (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Ca (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">P Tersedia (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Lisin Min (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-right">Metionin Min (%)</th>
+                                <th class="py-3.5 px-3 font-bold text-center">Pilih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standardsTableBody" class="divide-y divide-slate-100 text-sm">
+                            <!-- Diisi JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Tambah / Edit Bahan Pakan -->
+    <div id="ingredientModal" class="fixed inset-0 bg-jungle-950/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden border border-emerald-900/15">
+            <div class="px-6 py-4 bg-gradient-to-r from-jungle-950 to-emerald-900 text-white flex justify-between items-center">
+                <h3 id="modalTitle" class="text-base font-extrabold">Tambah Bahan Pakan Baru</h3>
+                <button onclick="closeIngredientModal()" class="text-emerald-200 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <form id="ingredientForm" onsubmit="saveIngredient(event)" class="p-6 space-y-4">
+                <input type="hidden" id="editIngId">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nama Bahan Pakan *</label>
+                        <input type="text" id="ingName" required class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+                        <select id="ingCategory" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-medium focus:bg-white focus:ring-2 focus:ring-emerald-500">
+                            <option value="Sumber Energi">Sumber Energi</option>
+                            <option value="Sumber Protein Nabati">Sumber Protein Nabati</option>
+                            <option value="Sumber Protein Hewani">Sumber Protein Hewani</option>
+                            <option value="Sumber Mineral & Vitamin">Sumber Mineral & Vitamin</option>
+                            <option value="Asam Amino & Aditif">Asam Amino & Aditif</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Harga (Rp/Kg) *</label>
+                        <input type="number" id="ingPrice" required min="0" step="50" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Bahan Kering (%)</label>
+                        <input type="number" id="ingBk" value="88" step="0.1" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">EM (Kkal/kg) *</label>
+                        <input type="number" id="ingEm" required step="1" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Protein Kasar (%) *</label>
+                        <input type="number" id="ingPk" required step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Lemak Kasar (%)</label>
+                        <input type="number" id="ingLk" value="3.0" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Serat Kasar (%)</label>
+                        <input type="number" id="ingSk" value="4.0" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Kalsium / Ca (%)</label>
+                        <input type="number" id="ingCa" value="0.1" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fosfor Avail (%)</label>
+                        <input type="number" id="ingP" value="0.2" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Lisin (%)</label>
+                        <input type="number" id="ingLys" value="0.3" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Metionin (%)</label>
+                        <input type="number" id="ingMet" value="0.15" step="0.01" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Batas Maksimal Penggunaan (%)</label>
+                        <input type="number" id="ingMax" value="100" min="0" max="100" step="1" class="w-full border border-slate-200 bg-slate-50 rounded-2xl p-2.5 text-sm font-mono">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end gap-2.5">
+                    <button type="button" onclick="closeIngredientModal()" class="px-5 py-2.5 text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-2xl transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 text-sm font-extrabold text-jungle-950 bg-gradient-to-r from-citrus-400 to-lime-400 hover:from-citrus-300 hover:to-lime-300 rounded-2xl shadow-md transition">Simpan Bahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white/80 backdrop-blur-md border-t border-emerald-900/10 py-5 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center text-xs text-slate-500 gap-2">
+            <p class="font-semibold text-jungle-950">NPTNR FeedStudio &bull; Sistem Formulasi Ransum Pakan Non-Ruminansia</p>
+            <p>Parameter Nutrisi: BK, EM (Kkal/kg), PK, LK, SK, Ca, P Tersedia, Lisin, dan Metionin</p>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- LOGIKA JAVASCRIPT & DATABASE STANDAR PAKAN NON-RUMINANSIA             -->
+    <!-- ===================================================================== -->
+    <script>
+        // 1. DATABASE STANDAR BAHAN PAKAN NON-RUMINANSIA
+        let ingredientsDB = [
+            { id: 'jagung', name: 'Jagung Kuning Giling', category: 'Sumber Energi', price: 5800, bk: 88.0, em: 3350, pk: 8.60, lk: 3.90, sk: 2.20, ca: 0.02, p: 0.10, lys: 0.26, met: 0.18, maxUsage: 65 },
+            { id: 'dedak', name: 'Dedak Padi Halus (Pollard/Bekatul)', category: 'Sumber Energi', price: 3800, bk: 89.0, em: 2400, pk: 12.00, lk: 11.50, sk: 11.00, ca: 0.07, p: 0.22, lys: 0.50, met: 0.22, maxUsage: 20 },
+            { id: 'pollard', name: 'Wheat Pollard (Dedak Gandum)', category: 'Sumber Energi', price: 4600, bk: 88.5, em: 2250, pk: 15.50, lk: 4.00, sk: 8.50, ca: 0.12, p: 0.30, lys: 0.60, met: 0.23, maxUsage: 20 },
+            { id: 'gaplek', name: 'Tepung Gaplek / Singkong', category: 'Sumber Energi', price: 4200, bk: 87.5, em: 3100, pk: 2.50, lk: 0.70, sk: 3.80, ca: 0.15, p: 0.08, lys: 0.07, met: 0.03, maxUsage: 15 },
+            { id: 'cpo', name: 'Minyak Sawit (CPO / Minyak Nabati)', category: 'Sumber Energi', price: 14500, bk: 99.5, em: 8600, pk: 0.00, lk: 99.00, sk: 0.00, ca: 0.00, p: 0.00, lys: 0.00, met: 0.00, maxUsage: 5 },
+            { id: 'sbm', name: 'Bungkil Kedelai (SBM)', category: 'Sumber Protein Nabati', price: 9200, bk: 89.0, em: 2450, pk: 44.50, lk: 1.50, sk: 6.00, ca: 0.29, p: 0.27, lys: 2.85, met: 0.65, maxUsage: 35 },
+            { id: 'cgm', name: 'Corn Gluten Meal (CGM 60%)', category: 'Sumber Protein Nabati', price: 11800, bk: 90.0, em: 3720, pk: 60.00, lk: 2.50, sk: 2.00, ca: 0.05, p: 0.18, lys: 1.00, met: 1.50, maxUsage: 12 },
+            { id: 'bkl_kelapa', name: 'Bungkil Inti Sawit / Kelapa', category: 'Sumber Protein Nabati', price: 3500, bk: 90.0, em: 1950, pk: 18.50, lk: 7.50, sk: 14.50, ca: 0.20, p: 0.20, lys: 0.55, met: 0.30, maxUsage: 10 },
+            { id: 'tepung_ikan', name: 'Tepung Ikan Lokal (CP 55%)', category: 'Sumber Protein Hewani', price: 13500, bk: 91.0, em: 2850, pk: 55.00, lk: 8.50, sk: 1.00, ca: 4.50, p: 2.60, lys: 4.20, met: 1.55, maxUsage: 10 },
+            { id: 'mbm', name: 'Meat Bone Meal (MBM 50%)', category: 'Sumber Protein Hewani', price: 8900, bk: 93.0, em: 2350, pk: 50.00, lk: 10.00, sk: 2.50, ca: 8.50, p: 4.20, lys: 2.60, met: 0.70, maxUsage: 8 },
+            { id: 'pmm', name: 'Poultry Meat Meal (PMM 60%)', category: 'Sumber Protein Hewani', price: 11200, bk: 92.0, em: 2950, pk: 60.00, lk: 12.00, sk: 2.00, ca: 3.50, p: 2.10, lys: 3.40, met: 1.15, maxUsage: 10 },
+            { id: 'kapur', name: 'Tepung Batu Kapur (CaCO3 / Grit)', category: 'Sumber Mineral & Vitamin', price: 1200, bk: 99.0, em: 0, pk: 0.00, lk: 0.00, sk: 0.00, ca: 38.00, p: 0.00, lys: 0.00, met: 0.00, maxUsage: 10 },
+            { id: 'dcp', name: 'Dicalcium Phosphate (DCP)', category: 'Sumber Mineral & Vitamin', price: 9500, bk: 98.0, em: 0, pk: 0.00, lk: 0.00, sk: 0.00, ca: 22.00, p: 18.00, lys: 0.00, met: 0.00, maxUsage: 3 },
+            { id: 'garam', name: 'Garam Dapur (NaCl)', category: 'Sumber Mineral & Vitamin', price: 2500, bk: 99.0, em: 0, pk: 0.00, lk: 0.00, sk: 0.00, ca: 0.00, p: 0.00, lys: 0.00, met: 0.00, maxUsage: 0.5 },
+            { id: 'premix', name: 'Top Mix / Premix Mineral & Vitamin', category: 'Sumber Mineral & Vitamin', price: 24000, bk: 98.0, em: 0, pk: 0.00, lk: 0.00, sk: 0.00, ca: 15.00, p: 5.00, lys: 0.00, met: 0.00, maxUsage: 1 },
+            { id: 'dl_met', name: 'DL-Methionine (99%)', category: 'Asam Amino & Aditif', price: 58000, bk: 99.0, em: 3680, pk: 58.00, lk: 0.00, sk: 0.00, ca: 0.00, p: 0.00, lys: 0.00, met: 99.00, maxUsage: 0.5 },
+            { id: 'l_lys', name: 'L-Lysine HCl (78.8%)', category: 'Asam Amino & Aditif', price: 32000, bk: 99.0, em: 3900, pk: 94.00, lk: 0.00, sk: 0.00, ca: 0.00, p: 0.00, lys: 78.80, met: 0.00, maxUsage: 0.6 }
+        ];
+
+        // 2. DATABASE STANDAR KEBUTUHAN NUTRISI NON-RUMINANSIA (SNI / NRC)
+        const animalStandards = [
+            { id: 'broiler_starter', name: 'Ayam Broiler Starter (0 - 21 Hari)', em: 3000, pk: 21.0, lkMax: 7.0, skMax: 5.0, ca: 1.00, p: 0.45, lys: 1.15, met: 0.50 },
+            { id: 'broiler_finisher', name: 'Ayam Broiler Finisher (> 21 Hari)', em: 3100, pk: 19.0, lkMax: 8.0, skMax: 5.5, ca: 0.90, p: 0.40, lys: 1.00, met: 0.42 },
+            { id: 'layer_starter', name: 'Ayam Petelur Starter / Chick (0 - 6 Mgg)', em: 2900, pk: 19.5, lkMax: 6.0, skMax: 5.5, ca: 1.00, p: 0.45, lys: 1.05, met: 0.45 },
+            { id: 'layer_grower', name: 'Ayam Petelur Grower / Pullet (7 - 18 Mgg)', em: 2750, pk: 15.5, lkMax: 6.5, skMax: 7.0, ca: 0.95, p: 0.40, lys: 0.75, met: 0.35 },
+            { id: 'layer_produksi', name: 'Ayam Petelur Produksi / Layer (> 18 Mgg)', em: 2750, pk: 17.5, lkMax: 7.0, skMax: 6.5, ca: 3.60, p: 0.42, lys: 0.85, met: 0.40 },
+            { id: 'itik_petelur', name: 'Itik Petelur Fase Produksi', em: 2700, pk: 17.0, lkMax: 7.0, skMax: 7.0, ca: 3.20, p: 0.45, lys: 0.80, met: 0.38 },
+            { id: 'puyuh_produksi', name: 'Burung Puyuh Fase Produksi', em: 2800, pk: 20.0, lkMax: 7.0, skMax: 6.0, ca: 2.80, p: 0.45, lys: 1.05, met: 0.45 },
+            { id: 'babi_starter', name: 'Ternak Babi Starter (10 - 20 Kg)', em: 3265, pk: 20.0, lkMax: 6.0, skMax: 4.5, ca: 0.80, p: 0.40, lys: 1.15, met: 0.34 },
+            { id: 'babi_grower', name: 'Ternak Babi Grower (20 - 50 Kg)', em: 3265, pk: 16.5, lkMax: 6.5, skMax: 5.5, ca: 0.65, p: 0.32, lys: 0.95, met: 0.28 },
+            { id: 'babi_finisher', name: 'Ternak Babi Finisher (50 - 100 Kg)', em: 3265, pk: 14.0, lkMax: 7.0, skMax: 6.5, ca: 0.55, p: 0.25, lys: 0.75, met: 0.23 }
+        ];
+
+        // State Formulasi Aktif
+        let currentRation = [
+            { id: 'jagung', pct: 55.0 },
+            { id: 'dedak', pct: 8.0 },
+            { id: 'sbm', pct: 26.5 },
+            { id: 'tepung_ikan', pct: 5.0 },
+            { id: 'cpo', pct: 2.5 },
+            { id: 'kapur', pct: 1.2 },
+            { id: 'dcp', pct: 1.0 },
+            { id: 'garam', pct: 0.3 },
+            { id: 'premix', pct: 0.3 },
+            { id: 'dl_met', pct: 0.2 }
+        ];
+
+        let selectedAnimalId = 'broiler_starter';
+
+        // Helper Warna Badge Kategori Bahan
+        function getCategoryBadgeStyle(cat) {
+            if (cat.includes('Energi')) return 'bg-amber-50 text-amber-800 border-amber-200/80';
+            if (cat.includes('Nabati')) return 'bg-emerald-50 text-emerald-800 border-emerald-200/80';
+            if (cat.includes('Hewani')) return 'bg-rose-50 text-rose-800 border-rose-200/80';
+            if (cat.includes('Mineral')) return 'bg-sky-50 text-sky-800 border-sky-200/80';
+            return 'bg-purple-50 text-purple-800 border-purple-200/80';
+        }
+
+        // =====================================================================
+        // INISIALISASI APLIKASI
+        // =====================================================================
+        window.onload = function() {
+            populateAnimalDropdown();
+            populateIngredientDropdowns();
+            renderStandardsTable();
+            renderDatabaseTable();
+            updateTargetStandards();
+            recalculateFormulation();
+            calculatePearsonSquare();
+        };
+
+        // Fungsi Navigasi Tab
+        function switchTab(tabName) {
+            const tabs = ['formulasi', 'pearson', 'database', 'standar'];
+            tabs.forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-gradient-to-r', 'from-emerald-500', 'to-jungle-600', 'text-white', 'font-bold', 'shadow-md');
+                btn.classList.add('text-emerald-200/80', 'hover:text-white', 'hover:bg-white/5', 'font-semibold');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('text-emerald-200/80', 'hover:text-white', 'hover:bg-white/5', 'font-semibold');
+            activeBtn.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-jungle-600', 'text-white', 'font-bold', 'shadow-md');
+        }
+
+        // Toast Notification Modern
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-jungle-950 text-white border-citrus-400/50',
+                warning: 'bg-amber-900 text-amber-50 border-amber-400/50',
+                error: 'bg-rose-950 text-rose-50 border-rose-400/50'
+            };
+            const icons = {
+                success: 'fa-circle-check text-citrus-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                error: 'fa-circle-xmark text-rose-400'
+            };
+
+            toast.className = `${colors[type]} border px-4 py-3.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-semibold flex items-center gap-3 transition-all duration-300 transform translate-y-3 opacity-0 backdrop-blur-md`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Format Angka & Rupiah
+        const formatRp = (num) => 'Rp ' + Math.round(num).toLocaleString('id-ID');
+        const formatNum = (num, dec = 2) => Number(num).toFixed(dec);
+
+        // =====================================================================
+        // PENGISIAN DROPDOWN & TABEL STANDAR
+        // =====================================================================
+        function populateAnimalDropdown() {
+            const select = document.getElementById('animalSelect');
+            select.innerHTML = animalStandards.map(std => 
+                `<option value="${std.id}" ${std.id === selectedAnimalId ? 'selected' : ''}>${std.name}</option>`
+            ).join('');
+        }
+
+        function populateIngredientDropdowns() {
+            const dropdown = document.getElementById('ingredientDropdown');
+            const psIngA = document.getElementById('psIngA');
+            const psIngB = document.getElementById('psIngB');
+
+            const optionsHtml = ingredientsDB.map(ing => 
+                `<option value="${ing.id}">${ing.name} (PK: ${ing.pk}% | EM: ${ing.em})</option>`
+            ).join('');
+
+            dropdown.innerHTML = optionsHtml;
+            psIngA.innerHTML = optionsHtml;
+            psIngB.innerHTML = optionsHtml;
+
+            if (ingredientsDB.some(i => i.id === 'jagung')) psIngA.value = 'jagung';
+            if (ingredientsDB.some(i => i.id === 'sbm')) psIngB.value = 'sbm';
+        }
+
+        function renderStandardsTable() {
+            const tbody = document.getElementById('standardsTableBody');
+            tbody.innerHTML = animalStandards.map(std => `
+                <tr class="hover:bg-emerald-50/40 transition ${std.id === selectedAnimalId ? 'bg-emerald-50/80' : ''}">
+                    <td class="py-3.5 px-4 font-bold text-jungle-950">${std.name}</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.em}</td>
+                    <td class="py-3.5 px-3 text-right font-mono font-extrabold text-emerald-700">${std.pk.toFixed(1)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.lkMax.toFixed(1)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.skMax.toFixed(1)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.ca.toFixed(2)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.p.toFixed(2)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.lys.toFixed(2)}%</td>
+                    <td class="py-3.5 px-3 text-right font-mono">${std.met.toFixed(2)}%</td>
+                    <td class="py-3.5 px-3 text-center">
+                        <button onclick="selectStandardFromTable('${std.id}')" class="bg-jungle-900 hover:bg-emerald-700 text-citrus-300 text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow-sm">
+                            Terapkan
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function selectStandardFromTable(stdId) {
+            selectedAnimalId = stdId;
+            document.getElementById('animalSelect').value = stdId;
+            updateTargetStandards();
+            recalculateFormulation();
+            renderStandardsTable();
+            switchTab('formulasi');
+            showToast('Standar kebutuhan nutrisi berhasil diterapkan!');
+        }
+
+        // =====================================================================
+        // LOGIKA KALKULASI FORMULASI RANSUM UTAMA
+        // =====================================================================
+        function updateTargetStandards() {
+            selectedAnimalId = document.getElementById('animalSelect').value;
+            const std = animalStandards.find(s => s.id === selectedAnimalId) || animalStandards[0];
+
+            document.getElementById('targetNameLabel').textContent = std.name;
+            document.getElementById('std-em').textContent = std.em;
+            document.getElementById('std-pk').textContent = std.pk.toFixed(2);
+            document.getElementById('std-lk').textContent = 'Max ' + std.lkMax.toFixed(1);
+            document.getElementById('std-sk').textContent = 'Max ' + std.skMax.toFixed(1);
+            document.getElementById('std-ca').textContent = std.ca.toFixed(2);
+            document.getElementById('std-p').textContent = std.p.toFixed(2);
+            document.getElementById('std-lys').textContent = std.lys.toFixed(2);
+            document.getElementById('std-met').textContent = std.met.toFixed(2);
+
+            recalculateFormulation();
+        }
+
+        function addSelectedIngredientToRation() {
+            const ingId = document.getElementById('ingredientDropdown').value;
+            if (!ingId) return;
+
+            if (currentRation.some(item => item.id === ingId)) {
+                showToast('Bahan pakan ini sudah ada dalam daftar formulasi!', 'warning');
+                return;
+            }
+
+            currentRation.push({ id: ingId, pct: 0 });
+            recalculateFormulation();
+            showToast('Bahan pakan ditambahkan ke lembar formulasi.');
+        }
+
+        function updateIngredientPct(index, val) {
+            const num = parseFloat(val);
+            currentRation[index].pct = isNaN(num) || num < 0 ? 0 : num;
+            recalculateFormulation(false);
+        }
+
+        function removeRationRow(index) {
+            currentRation.splice(index, 1);
+            recalculateFormulation(true);
+        }
+
+        function clearRation() {
+            currentRation = [];
+            recalculateFormulation(true);
+            showToast('Lembar formulasi dikosongkan.', 'warning');
+        }
+
+        function autoBalance100() {
+            const total = currentRation.reduce((sum, item) => sum + item.pct, 0);
+            if (total <= 0) {
+                showToast('Masukkan minimal satu persentase bahan terlebih dahulu.', 'error');
+                return;
+            }
+            currentRation.forEach(item => {
+                item.pct = Number(((item.pct / total) * 100).toFixed(2));
+            });
+            const newTotal = currentRation.reduce((sum, item) => sum + item.pct, 0);
+            if (currentRation.length > 0 && newTotal !== 100) {
+                currentRation[0].pct = Number((currentRation[0].pct + (100 - newTotal)).toFixed(2));
+            }
+            recalculateFormulation(true);
+            showToast('Proporsi ransum berhasil diseimbangkan menjadi tepat 100.00%!');
+        }
+
+        function loadPresetRation(presetType) {
+            if (presetType === 'broiler_starter') {
+                selectedAnimalId = 'broiler_starter';
+                currentRation = [
+                    { id: 'jagung', pct: 55.0 },
+                    { id: 'dedak', pct: 8.0 },
+                    { id: 'sbm', pct: 26.5 },
+                    { id: 'tepung_ikan', pct: 5.0 },
+                    { id: 'cpo', pct: 2.5 },
+                    { id: 'kapur', pct: 1.2 },
+                    { id: 'dcp', pct: 1.0 },
+                    { id: 'garam', pct: 0.3 },
+                    { id: 'premix', pct: 0.3 },
+                    { id: 'dl_met', pct: 0.2 }
+                ];
+            } else if (presetType === 'layer_produksi') {
+                selectedAnimalId = 'layer_produksi';
+                currentRation = [
+                    { id: 'jagung', pct: 51.0 },
+                    { id: 'dedak', pct: 13.0 },
+                    { id: 'sbm', pct: 21.0 },
+                    { id: 'tepung_ikan', pct: 4.0 },
+                    { id: 'kapur', pct: 8.5 },
+                    { id: 'dcp', pct: 1.5 },
+                    { id: 'garam', pct: 0.35 },
+                    { id: 'premix', pct: 0.5 },
+                    { id: 'dl_met', pct: 0.15 }
+                ];
+            }
+            document.getElementById('animalSelect').value = selectedAnimalId;
+            updateTargetStandards();
+            recalculateFormulation(true);
+            showToast('Template ransum berhasil dimuat!');
+        }
+
+        function recalculateFormulation(reRenderRows = true) {
+            const batchWeight = parseFloat(document.getElementById('batchWeight').value) || 100;
+            document.getElementById('batchLabel').textContent = batchWeight;
+
+            const tbody = document.getElementById('rationTableBody');
+            if (reRenderRows) {
+                tbody.innerHTML = '';
+            }
+
+            let totals = {
+                pct: 0, kg: 0, cost: 0,
+                em: 0, pk: 0, lk: 0, sk: 0, ca: 0, p: 0, lys: 0, met: 0
+            };
+
+            currentRation.forEach((item, idx) => {
+                const ing = ingredientsDB.find(i => i.id === item.id);
+                if (!ing) return;
+
+                const ratio = item.pct / 100;
+                const kg = batchWeight * ratio;
+                const rowCost = kg * ing.price;
+
+                const cEm = ing.em * ratio;
+                const cPk = ing.pk * ratio;
+                const cLk = ing.lk * ratio;
+                const cSk = ing.sk * ratio;
+                const cCa = ing.ca * ratio;
+                const cP = ing.p * ratio;
+                const cLys = ing.lys * ratio;
+                const cMet = ing.met * ratio;
+
+                totals.pct += item.pct;
+                totals.kg += kg;
+                totals.cost += rowCost;
+                totals.em += cEm;
+                totals.pk += cPk;
+                totals.lk += cLk;
+                totals.sk += cSk;
+                totals.ca += cCa;
+                totals.p += cP;
+                totals.lys += cLys;
+                totals.met += cMet;
+
+                const isOverMax = item.pct > ing.maxUsage;
+
+                if (reRenderRows) {
+                    const tr = document.createElement('tr');
+                    tr.className = `hover:bg-emerald-50/40 transition ${isOverMax ? 'bg-amber-50/70' : ''}`;
+                    tr.innerHTML = `
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-jungle-950">${ing.name}</div>
+                            <div class="text-[11px] flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="px-2 py-0.5 rounded-md border font-semibold ${getCategoryBadgeStyle(ing.category)}">${ing.category}</span>
+                                ${isOverMax ? `<span class="text-amber-700 font-bold bg-amber-100 px-2 py-0.5 rounded-md"><i class="fa-solid fa-triangle-exclamation"></i> Max ${ing.maxUsage}%</span>` : ''}
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 bg-emerald-50/40">
+                            <input type="number" value="${item.pct}" min="0" max="100" step="0.1"
+                                oninput="updateIngredientPct(${idx}, this.value)"
+                                class="w-full text-center font-mono font-extrabold text-jungle-950 bg-white border ${isOverMax ? 'border-amber-400' : 'border-emerald-200'} rounded-xl py-2 px-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 shadow-sm">
+                        </td>
+                        <td id="row-kg-${idx}" class="py-3 px-3 text-right font-mono font-semibold text-slate-700">${formatNum(kg, 2)}</td>
+                        <td class="py-3 px-3 text-right text-slate-500 font-mono text-xs">${formatRp(ing.price)}</td>
+                        <td id="row-cost-${idx}" class="py-3 px-3 text-right font-mono font-bold text-jungle-950">${formatRp(rowCost)}</td>
+                        <td id="row-em-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${Math.round(cEm)}</td>
+                        <td id="row-pk-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cPk)}</td>
+                        <td id="row-lk-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cLk)}</td>
+                        <td id="row-sk-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cSk)}</td>
+                        <td id="row-ca-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cCa)}</td>
+                        <td id="row-p-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cP)}</td>
+                        <td id="row-lys-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cLys)}</td>
+                        <td id="row-met-${idx}" class="py-3 px-3 text-right font-mono text-xs text-slate-600">${formatNum(cMet)}</td>
+                        <td class="py-3 px-3 text-center">
+                            <button onclick="removeRationRow(${idx})" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-2 rounded-xl transition" title="Hapus Baris">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                } else {
+                    document.getElementById(`row-kg-${idx}`).textContent = formatNum(kg, 2);
+                    document.getElementById(`row-cost-${idx}`).textContent = formatRp(rowCost);
+                    document.getElementById(`row-em-${idx}`).textContent = Math.round(cEm);
+                    document.getElementById(`row-pk-${idx}`).textContent = formatNum(cPk);
+                    document.getElementById(`row-lk-${idx}`).textContent = formatNum(cLk);
+                    document.getElementById(`row-sk-${idx}`).textContent = formatNum(cSk);
+                    document.getElementById(`row-ca-${idx}`).textContent = formatNum(cCa);
+                    document.getElementById(`row-p-${idx}`).textContent = formatNum(cP);
+                    document.getElementById(`row-lys-${idx}`).textContent = formatNum(cLys);
+                    document.getElementById(`row-met-${idx}`).textContent = formatNum(cMet);
+                }
+            });
+
+            if (currentRation.length === 0 && reRenderRows) {
+                tbody.innerHTML = `<tr><td colspan="14" class="py-10 text-center text-slate-400 text-sm font-medium">Belum ada bahan pakan yang dipilih. Tambahkan bahan dari menu di atas atau pilih preset cepat.</td></tr>`;
+            }
+
+            // Update Footer Totals
+            document.getElementById('foot-pct').textContent = formatNum(totals.pct) + '%';
+            document.getElementById('foot-kg').textContent = formatNum(totals.kg);
+            document.getElementById('foot-cost').textContent = formatRp(totals.cost);
+            document.getElementById('foot-em').textContent = Math.round(totals.em);
+            document.getElementById('foot-pk').textContent = formatNum(totals.pk);
+            document.getElementById('foot-lk').textContent = formatNum(totals.lk);
+            document.getElementById('foot-sk').textContent = formatNum(totals.sk);
+            document.getElementById('foot-ca').textContent = formatNum(totals.ca);
+            document.getElementById('foot-p').textContent = formatNum(totals.p);
+            document.getElementById('foot-lys').textContent = formatNum(totals.lys);
+            document.getElementById('foot-met').textContent = formatNum(totals.met);
+
+            // Update Top Summary Card
+            const pctDisplay = document.getElementById('totalPercentDisplay');
+            const pctBar = document.getElementById('totalPercentBar');
+            const pctStatus = document.getElementById('percentStatusText');
+            
+            pctDisplay.textContent = formatNum(totals.pct) + '%';
+            pctBar.style.width = Math.min(totals.pct, 100) + '%';
+
+            if (Math.abs(totals.pct - 100) < 0.01) {
+                pctDisplay.className = 'text-3xl font-mono font-extrabold text-citrus-400 tracking-tight';
+                pctBar.className = 'bg-gradient-to-r from-emerald-400 to-citrus-400 h-full rounded-full transition-all duration-300';
+                pctStatus.innerHTML = '<span class="text-citrus-300 font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i> Komposisi seimbang tepat 100.00%</span>';
+            } else if (totals.pct < 100) {
+                pctDisplay.className = 'text-3xl font-mono font-extrabold text-amber-300 tracking-tight';
+                pctBar.className = 'bg-gradient-to-r from-amber-400 to-yellow-300 h-full rounded-full transition-all duration-300';
+                pctStatus.innerHTML = `<span class="text-amber-200 font-semibold">Kurang ${formatNum(100 - totals.pct)}% lagi untuk mencapai 100%</span>`;
+            } else {
+                pctDisplay.className = 'text-3xl font-mono font-extrabold text-rose-400 tracking-tight';
+                pctBar.className = 'bg-gradient-to-r from-rose-500 to-orange-400 h-full rounded-full transition-all duration-300';
+                pctStatus.innerHTML = `<span class="text-rose-300 font-bold">Berlebih ${formatNum(totals.pct - 100)}% dari batas 100%</span>`;
+            }
+
+            const costPerKg = totals.kg > 0 ? (totals.cost / batchWeight) : 0;
+            document.getElementById('costPerKgDisplay').textContent = formatRp(costPerKg);
+            document.getElementById('totalBatchCostDisplay').textContent = formatRp(totals.cost);
+
+            const std = animalStandards.find(s => s.id === selectedAnimalId) || animalStandards[0];
+            evaluateNutrients(totals, std);
+        }
+
+        function evaluateNutrients(totals, std) {
+            const formatDiff = (actual, target, isMaxLimit = false) => {
+                const diff = actual - target;
+                const sign = diff > 0 ? '+' : '';
+                if (isMaxLimit) {
+                    if (actual <= target) return `<span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">Aman (${sign}${formatNum(diff, 1)})</span>`;
+                    return `<span class="text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">Tinggi (+${formatNum(diff, 1)})</span>`;
+                } else {
+                    const tolerance = target * 0.03;
+                    if (diff >= -tolerance) return `<span class="text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">${sign}${formatNum(diff, target > 100 ? 0 : 2)}</span>`;
+                    return `<span class="text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">${formatNum(diff, target > 100 ? 0 : 2)}</span>`;
+                }
+            };
+
+            document.getElementById('diff-em').innerHTML = formatDiff(totals.em, std.em);
+            document.getElementById('diff-pk').innerHTML = formatDiff(totals.pk, std.pk);
+            document.getElementById('diff-lk').innerHTML = formatDiff(totals.lk, std.lkMax, true);
+            document.getElementById('diff-sk').innerHTML = formatDiff(totals.sk, std.skMax, true);
+            document.getElementById('diff-ca').innerHTML = formatDiff(totals.ca, std.ca);
+            document.getElementById('diff-p').innerHTML = formatDiff(totals.p, std.p);
+            document.getElementById('diff-lys').innerHTML = formatDiff(totals.lys, std.lys);
+            document.getElementById('diff-met').innerHTML = formatDiff(totals.met, std.met);
+
+            const metrics = [
+                { label: 'Energi Metabolis (EM)', actual: Math.round(totals.em), target: std.em, unit: 'Kkal/kg', icon: 'fa-bolt' },
+                { label: 'Protein Kasar (PK)', actual: totals.pk.toFixed(2), target: std.pk, unit: '%', icon: 'fa-dna' },
+                { label: 'Kalsium (Ca)', actual: totals.ca.toFixed(2), target: std.ca, unit: '%', icon: 'fa-bone' },
+                { label: 'Fosfor Tersedia (P)', actual: totals.p.toFixed(2), target: std.p, unit: '%', icon: 'fa-atom' },
+                { label: 'Asam Amino Lisin', actual: totals.lys.toFixed(2), target: std.lys, unit: '%', icon: 'fa-capsules' },
+                { label: 'Asam Amino Metionin', actual: totals.met.toFixed(2), target: std.met, unit: '%', icon: 'fa-flask' },
+                { label: 'Lemak Kasar (Max)', actual: totals.lk.toFixed(2), target: std.lkMax, unit: '%', isMax: true, icon: 'fa-droplet' },
+                { label: 'Serat Kasar (Max)', actual: totals.sk.toFixed(2), target: std.skMax, unit: '%', isMax: true, icon: 'fa-wheat-awn' }
+            ];
+
+            const container = document.getElementById('nutrientBarsContainer');
+            container.innerHTML = metrics.map(m => {
+                const pct = Math.min((m.actual / m.target) * 100, 120);
+                let barColor = 'bg-gradient-to-r from-emerald-500 to-citrus-400';
+                let statusBadge = 'Ideal';
+                let badgeColor = 'text-emerald-800 bg-emerald-100/80 border-emerald-200';
+                let iconColor = 'text-emerald-600 bg-emerald-50';
+
+                if (m.isMax) {
+                    if (Number(m.actual) > m.target) {
+                        barColor = 'bg-gradient-to-r from-rose-500 to-orange-500';
+                        statusBadge = 'Over Limit';
+                        badgeColor = 'text-rose-800 bg-rose-100 border-rose-200';
+                        iconColor = 'text-rose-600 bg-rose-50';
+                    }
+                } else {
+                    if (Number(m.actual) < m.target * 0.97) {
+                        barColor = 'bg-gradient-to-r from-amber-500 to-yellow-400';
+                        statusBadge = 'Kurang';
+                        badgeColor = 'text-amber-800 bg-amber-100 border-amber-200';
+                        iconColor = 'text-amber-600 bg-amber-50';
+                    }
+                }
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200/80 bg-white hover:shadow-md transition-all">
+                        <div class="flex justify-between items-center mb-2.5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-6 h-6 rounded-lg ${iconColor} flex items-center justify-center text-[11px]">
+                                    <i class="fa-solid ${m.icon}"></i>
+                                </span>
+                                <span class="text-xs font-bold text-jungle-950">${m.label}</span>
+                            </div>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${badgeColor}">${statusBadge}</span>
+                        </div>
+                        <div class="flex items-baseline justify-between mb-2">
+                            <span class="text-lg font-mono font-extrabold text-jungle-950">${m.actual} <span class="text-xs font-sans font-semibold text-slate-400">${m.unit}</span></span>
+                            <span class="text-[11px] font-medium text-slate-500">Std: <strong class="font-mono text-slate-700">${m.target}</strong></span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div class="${barColor} h-2 rounded-full transition-all duration-300" style="width: ${Math.min(pct, 100)}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // =====================================================================
+        // LOGIKA METODE PEARSON SQUARE
+        // =====================================================================
+        let psCalculatedResult = null;
+
+        function calculatePearsonSquare() {
+            const param = document.getElementById('psParam').value;
+            const idA = document.getElementById('psIngA').value;
+            const idB = document.getElementById('psIngB').value;
+            const target = parseFloat(document.getElementById('psTarget').value) || 0;
+            const fixedPct = parseFloat(document.getElementById('psFixedPct').value) || 0;
+
+            const ingA = ingredientsDB.find(i => i.id === idA);
+            const ingB = ingredientsDB.find(i => i.id === idB);
+            if (!ingA || !ingB) return;
+
+            const valA = Number(ingA[param]);
+            const valB = Number(ingB[param]);
+            const unit = param === 'pk' ? '%' : ' Kkal';
+
+            document.getElementById('psNameA').textContent = ingA.name;
+            document.getElementById('psValA').textContent = valA + unit;
+            document.getElementById('psNameB').textContent = ingB.name;
+            document.getElementById('psValB').textContent = valB + unit;
+            document.getElementById('psTargetDisplay').textContent = target + unit;
+
+            const minVal = Math.min(valA, valB);
+            const maxVal = Math.max(valA, valB);
+            const errBox = document.getElementById('psErrorMsg');
+
+            if (target <= minVal || target >= maxVal) {
+                errBox.classList.remove('hidden');
+                document.getElementById('psPartA').textContent = '-';
+                document.getElementById('psPartB').textContent = '-';
+                document.getElementById('psResPctA').textContent = '0%';
+                document.getElementById('psResPctB').textContent = '0%';
+                psCalculatedResult = null;
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            const partA = Math.abs(valB - target);
+            const partB = Math.abs(valA - target);
+            const totalParts = partA + partB;
+
+            const availPct = 100 - fixedPct;
+            const finalPctA = (partA / totalParts) * availPct;
+            const finalPctB = (partB / totalParts) * availPct;
+
+            document.getElementById('psPartA').textContent = partA.toFixed(2);
+            document.getElementById('psPartB').textContent = partB.toFixed(2);
+            document.getElementById('psResPctA').textContent = finalPctA.toFixed(2) + '%';
+            document.getElementById('psResPctB').textContent = finalPctB.toFixed(2) + '%';
+
+            psCalculatedResult = {
+                idA, pctA: Number(finalPctA.toFixed(2)),
+                idB, pctB: Number(finalPctB.toFixed(2)),
+                fixedPct
+            };
+        }
+
+        function applyPearsonToMainFormulation() {
+            if (!psCalculatedResult) {
+                showToast('Pastikan target nutrisi berada di antara nilai Bahan A dan Bahan B!', 'error');
+                return;
+            }
+
+            currentRation = [
+                { id: psCalculatedResult.idA, pct: psCalculatedResult.pctA },
+                { id: psCalculatedResult.idB, pct: psCalculatedResult.pctB }
+            ];
+
+            if (psCalculatedResult.fixedPct > 0) {
+                const kapurPct = Number((psCalculatedResult.fixedPct * 0.6).toFixed(2));
+                const premixPct = Number((psCalculatedResult.fixedPct - kapurPct).toFixed(2));
+                if (kapurPct > 0) currentRation.push({ id: 'kapur', pct: kapurPct });
+                if (premixPct > 0) currentRation.push({ id: 'premix', pct: premixPct });
+            }
+
+            recalculateFormulation(true);
+            switchTab('formulasi');
+            showToast('Hasil perhitungan Pearson Square berhasil diterapkan ke Lembar Formulasi!');
+        }
+
+        // =====================================================================
+        // MANAJEMEN DATABASE BAHAN PAKAN (CRUD)
+        // =====================================================================
+        function renderDatabaseTable() {
+            const keyword = document.getElementById('searchDbInput').value.toLowerCase();
+            const tbody = document.getElementById('databaseTableBody');
+
+            const filtered = ingredientsDB.filter(ing => 
+                ing.name.toLowerCase().includes(keyword) || 
+                ing.category.toLowerCase().includes(keyword)
+            );
+
+            tbody.innerHTML = filtered.map(ing => `
+                <tr class="hover:bg-emerald-50/40 transition">
+                    <td class="py-3.5 px-4 font-bold text-jungle-950">${ing.name}</td>
+                    <td class="py-3.5 px-3"><span class="text-[11px] border px-2.5 py-1 rounded-lg font-bold ${getCategoryBadgeStyle(ing.category)}">${ing.category}</span></td>
+                    <td class="py-3.5 px-3 text-right font-mono font-bold text-emerald-700">${formatRp(ing.price)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.bk.toFixed(1)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs font-bold text-jungle-950">${ing.em}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs font-extrabold text-emerald-700">${ing.pk.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.lk.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.sk.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.ca.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.p.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.lys.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs">${ing.met.toFixed(2)}</td>
+                    <td class="py-3.5 px-3 text-right font-mono text-xs text-slate-500">${ing.maxUsage}%</td>
+                    <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                        <button onclick="openEditIngredientModal('${ing.id}')" class="text-emerald-700 hover:bg-emerald-100 p-2 rounded-xl transition mr-1" title="Edit Bahan">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteIngredientFromDb('${ing.id}')" class="text-rose-600 hover:bg-rose-100 p-2 rounded-xl transition" title="Hapus Bahan">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openAddIngredientModal() {
+            document.getElementById('modalTitle').textContent = 'Tambah Bahan Pakan Baru';
+            document.getElementById('editIngId').value = '';
+            document.getElementById('ingredientForm').reset();
+            document.getElementById('ingredientModal').classList.remove('hidden');
+        }
+
+        function openEditIngredientModal(id) {
+            const ing = ingredientsDB.find(i => i.id === id);
+            if (!ing) return;
+
+            document.getElementById('modalTitle').textContent = 'Edit Data Bahan Pakan';
+            document.getElementById('editIngId').value = ing.id;
+            document.getElementById('ingName').value = ing.name;
+            document.getElementById('ingCategory').value = ing.category;
+            document.getElementById('ingPrice').value = ing.price;
+            document.getElementById('ingBk').value = ing.bk;
+            document.getElementById('ingEm').value = ing.em;
+            document.getElementById('ingPk').value = ing.pk;
+            document.getElementById('ingLk').value = ing.lk;
+            document.getElementById('ingSk').value = ing.sk;
+            document.getElementById('ingCa').value = ing.ca;
+            document.getElementById('ingP').value = ing.p;
+            document.getElementById('ingLys').value = ing.lys;
+            document.getElementById('ingMet').value = ing.met;
+            document.getElementById('ingMax').value = ing.maxUsage;
+
+            document.getElementById('ingredientModal').classList.remove('hidden');
+        }
+
+        function closeIngredientModal() {
+            document.getElementById('ingredientModal').classList.add('hidden');
+        }
+
+        function saveIngredient(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editIngId').value;
+            const newObj = {
+                id: editId || 'ing_' + Date.now(),
+                name: document.getElementById('ingName').value.trim(),
+                category: document.getElementById('ingCategory').value,
+                price: parseFloat(document.getElementById('ingPrice').value) || 0,
+                bk: parseFloat(document.getElementById('ingBk').value) || 88,
+                em: parseFloat(document.getElementById('ingEm').value) || 0,
+                pk: parseFloat(document.getElementById('ingPk').value) || 0,
+                lk: parseFloat(document.getElementById('ingLk').value) || 0,
+                sk: parseFloat(document.getElementById('ingSk').value) || 0,
+                ca: parseFloat(document.getElementById('ingCa').value) || 0,
+                p: parseFloat(document.getElementById('ingP').value) || 0,
+                lys: parseFloat(document.getElementById('ingLys').value) || 0,
+                met: parseFloat(document.getElementById('ingMet').value) || 0,
+                maxUsage: parseFloat(document.getElementById('ingMax').value) || 100
+            };
+
+            if (editId) {
+                const idx = ingredientsDB.findIndex(i => i.id === editId);
+                if (idx !== -1) ingredientsDB[idx] = newObj;
+                showToast('Data bahan pakan berhasil diperbarui!');
+            } else {
+                ingredientsDB.push(newObj);
+                showToast('Bahan pakan baru ditambahkan ke database!');
+            }
+
+            closeIngredientModal();
+            populateIngredientDropdowns();
+            renderDatabaseTable();
+            recalculateFormulation(true);
+        }
+
+        function deleteIngredientFromDb(id) {
+            if (currentRation.some(r => r.id === id)) {
+                showToast('Bahan ini sedang digunakan di lembar formulasi. Hapus dari formulasi terlebih dahulu!', 'error');
+                return;
+            }
+            ingredientsDB = ingredientsDB.filter(i => i.id !== id);
+            populateIngredientDropdowns();
+            renderDatabaseTable();
+            showToast('Bahan pakan dihapus dari database.', 'warning');
+        }
+
+        // =====================================================================
+        // FITUR IMPORT & EXPORT EXCEL (.XLSX)
+        // =====================================================================
+        function handleExcelImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    let importedCount = 0;
+                    workbook.SheetNames.forEach(sheetName => {
+                        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
+                        rows.forEach((row, index) => {
+                            const namaBahan = row['Bahan Pakan'] || row['Nama Bahan'] || row['BAHAN PAKAN'] || row['Bahan'];
+                            const pkVal = row['PK'] ?? row['PK (%)'] ?? row['Protein Kasar'];
+                            const emVal = row['EM'] ?? row['EM (Kkal/kg)'] ?? row['ME'];
+
+                            if (namaBahan && (pkVal !== undefined || emVal !== undefined)) {
+                                const cleanName = String(namaBahan).trim();
+                                if (cleanName.toLowerCase() === 'total' || cleanName.toLowerCase() === 'jumlah') return;
+
+                                const parsedItem = {
+                                    id: 'xls_' + index + '_' + Date.now(),
+                                    name: cleanName,
+                                    category: row['Kategori'] || 'Database Excel',
+                                    price: parseFloat(row['Harga'] || row['Harga/Kg'] || row['Harga (Rp)'] || 5000) || 5000,
+                                    bk: parseFloat(row['BK'] || row['BK (%)'] || 88) || 88,
+                                    em: parseFloat(emVal || 0) || 0,
+                                    pk: parseFloat(pkVal || 0) || 0,
+                                    lk: parseFloat(row['LK'] || row['LK (%)'] || row['Lemak Kasar'] || 0) || 0,
+                                    sk: parseFloat(row['SK'] || row['SK (%)'] || row['Serat Kasar'] || 0) || 0,
+                                    ca: parseFloat(row['Ca'] || row['Ca (%)'] || row['Kalsium'] || 0) || 0,
+                                    p: parseFloat(row['P'] || row['P Avail'] || row['P (%)'] || row['Fosfor'] || 0) || 0,
+                                    lys: parseFloat(row['Lisin'] || row['Lys'] || row['Lisin (%)'] || 0) || 0,
+                                    met: parseFloat(row['Metionin'] || row['Met'] || row['Metionin (%)'] || 0) || 0,
+                                    maxUsage: parseFloat(row['Max'] || row['Batas Max'] || 100) || 100
+                                };
+
+                                const existingIdx = ingredientsDB.findIndex(i => i.name.toLowerCase() === cleanName.toLowerCase());
+                                if (existingIdx !== -1) {
+                                    parsedItem.id = ingredientsDB[existingIdx].id;
+                                    ingredientsDB[existingIdx] = parsedItem;
+                                } else {
+                                    ingredientsDB.push(parsedItem);
+                                }
+                                importedCount++;
+                            }
+                        });
+                    });
+
+                    if (importedCount > 0) {
+                        populateIngredientDropdowns();
+                        renderDatabaseTable();
+                        recalculateFormulation(true);
+                        showToast(`Berhasil mengimpor & menyinkronkan ${importedCount} data bahan pakan dari Excel!`);
+                    } else {
+                        showToast('Format kolom Excel tidak dikenali. Pastikan terdapat kolom Nama Bahan, PK, dan EM.', 'warning');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal membaca file Excel. Pastikan format file valid (.xlsx / .xls).', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function exportToExcel() {
+            const batchWeight = parseFloat(document.getElementById('batchWeight').value) || 100;
+            const std = animalStandards.find(s => s.id === selectedAnimalId) || animalStandards[0];
+
+            const formulasiRows = currentRation.map(item => {
+                const ing = ingredientsDB.find(i => i.id === item.id);
+                const ratio = item.pct / 100;
+                const kg = batchWeight * ratio;
+                return {
+                    'Bahan Pakan': ing.name,
+                    'Proporsi (%)': item.pct,
+                    'Berat (Kg)': Number(kg.toFixed(2)),
+                    'Harga/Kg (Rp)': ing.price,
+                    'Total Biaya (Rp)': Math.round(kg * ing.price),
+                    'EM (Kkal/kg)': Math.round(ing.em * ratio),
+                    'PK (%)': Number((ing.pk * ratio).toFixed(2)),
+                    'LK (%)': Number((ing.lk * ratio).toFixed(2)),
+                    'SK (%)': Number((ing.sk * ratio).toFixed(2)),
+                    'Ca (%)': Number((ing.ca * ratio).toFixed(2)),
+                    'P Avail (%)': Number((ing.p * ratio).toFixed(2)),
+                    'Lisin (%)': Number((ing.lys * ratio).toFixed(2)),
+                    'Metionin (%)': Number((ing.met * ratio).toFixed(2))
+                };
+            });
+
+            const dbRows = ingredientsDB.map(ing => ({
+                'Bahan Pakan': ing.name,
+                'Kategori': ing.category,
+                'Harga/Kg (Rp)': ing.price,
+                'BK (%)': ing.bk,
+                'EM (Kkal/kg)': ing.em,
+                'PK (%)': ing.pk,
+                'LK (%)': ing.lk,
+                'SK (%)': ing.sk,
+                'Ca (%)': ing.ca,
+                'P Avail (%)': ing.p,
+                'Lisin (%)': ing.lys,
+                'Metionin (%)': ing.met,
+                'Batas Max (%)': ing.maxUsage
+            }));
+
+            const wb = XLSX.utils.book_new();
+            const wsFormulasi = XLSX.utils.json_to_sheet(formulasiRows);
+            const wsDatabase = XLSX.utils.json_to_sheet(dbRows);
+
+            XLSX.utils.book_append_sheet(wb, wsFormulasi, 'Formulasi Ransum');
+            XLSX.utils.book_append_sheet(wb, wsDatabase, 'Database Bahan Pakan');
+
+            const fileName = `Formulasi_Ransum_${std.id}_${new Date().toISOString().slice(0,10)}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast('File Excel hasil formulasi berhasil diunduh!');
+        }
+    </script>
+</body>
+</html>
